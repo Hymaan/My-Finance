@@ -1,0 +1,1028 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Finance Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0e1a;
+    --surface: #111827;
+    --surface2: #1a2236;
+    --surface3: #1e2d45;
+    --gold: #d4a843;
+    --gold-light: #f0c96a;
+    --teal: #2dd4bf;
+    --teal-dark: #0d9488;
+    --red: #f87171;
+    --green: #4ade80;
+    --blue: #60a5fa;
+    --muted: #4b5563;
+    --text: #e2e8f0;
+    --text-dim: #94a3b8;
+    --border: rgba(255,255,255,0.07);
+    --shadow: 0 8px 32px rgba(0,0,0,0.5);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Background mesh */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 600px 400px at 10% 20%, rgba(45,212,191,0.06) 0%, transparent 70%),
+      radial-gradient(ellipse 500px 500px at 90% 80%, rgba(212,168,67,0.06) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 24px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* ── HEADER ── */
+  header {
+    padding: 32px 0 24px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 32px;
+  }
+
+  .header-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+
+  .brand {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+  }
+
+  .brand-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 22px;
+    font-weight: 800;
+    color: var(--gold);
+    letter-spacing: -0.5px;
+  }
+
+  .brand-sub {
+    font-size: 11px;
+    color: var(--text-dim);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+
+  .month-selector {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .month-selector select {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    padding: 8px 14px;
+    border-radius: 8px;
+    cursor: pointer;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .month-selector select:focus {
+    border-color: var(--teal);
+  }
+
+  /* ── EXCHANGE RATE BANNER ── */
+  .rate-banner {
+    background: linear-gradient(135deg, rgba(45,212,191,0.12), rgba(212,168,67,0.08));
+    border: 1px solid rgba(45,212,191,0.2);
+    border-radius: 12px;
+    padding: 14px 20px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 28px;
+    flex-wrap: wrap;
+  }
+
+  .rate-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--teal);
+    box-shadow: 0 0 8px var(--teal);
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  .rate-label { font-size: 11px; color: var(--text-dim); letter-spacing: 1px; }
+  .rate-value { font-size: 15px; color: var(--teal); font-weight: 500; }
+  .rate-sep { width: 1px; height: 20px; background: var(--border); }
+  .salary-inr { font-size: 13px; }
+  .salary-inr span { color: var(--gold-light); font-weight: 500; }
+  .rate-updated { margin-left: auto; font-size: 11px; color: var(--muted); }
+
+  /* ── STAT CARDS ── */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 16px;
+    margin-bottom: 28px;
+  }
+
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px;
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+
+  .stat-card:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+
+  .stat-card::after {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    border-radius: 14px 14px 0 0;
+  }
+
+  .stat-card.salary::after { background: linear-gradient(90deg, var(--gold), var(--gold-light)); }
+  .stat-card.spent::after { background: linear-gradient(90deg, var(--red), #fb923c); }
+  .stat-card.saved::after { background: linear-gradient(90deg, var(--green), #22d3ee); }
+  .stat-card.transfer::after { background: linear-gradient(90deg, var(--blue), #818cf8); }
+
+  .stat-icon {
+    font-size: 22px;
+    margin-bottom: 12px;
+    display: block;
+  }
+
+  .stat-label {
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin-bottom: 6px;
+  }
+
+  .stat-value {
+    font-family: 'Syne', sans-serif;
+    font-size: 26px;
+    font-weight: 700;
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+
+  .stat-sub {
+    font-size: 11px;
+    color: var(--text-dim);
+  }
+
+  /* ── MAIN LAYOUT ── */
+  .main-grid {
+    display: grid;
+    grid-template-columns: 1fr 360px;
+    gap: 20px;
+    align-items: start;
+  }
+
+  @media (max-width: 900px) {
+    .main-grid { grid-template-columns: 1fr; }
+  }
+
+  /* ── EXPENSE LIST ── */
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+  }
+
+  .panel-header {
+    padding: 18px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .panel-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+  }
+
+  .panel-badge {
+    background: var(--surface2);
+    border-radius: 20px;
+    padding: 3px 10px;
+    font-size: 11px;
+    color: var(--text-dim);
+  }
+
+  .expense-list { padding: 8px 0; }
+
+  .expense-item {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 12px 20px;
+    border-bottom: 1px solid var(--border);
+    transition: background 0.15s;
+    animation: slideIn 0.3s ease;
+  }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateX(-10px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+
+  .expense-item:last-child { border-bottom: none; }
+  .expense-item:hover { background: var(--surface2); }
+
+  .cat-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .exp-name { flex: 1; font-size: 13px; color: var(--text); }
+  .exp-cat {
+    font-size: 10px;
+    color: var(--text-dim);
+    letter-spacing: 1px;
+  }
+
+  .exp-amount {
+    font-family: 'Syne', sans-serif;
+    font-size: 15px;
+    font-weight: 600;
+    min-width: 70px;
+    text-align: right;
+  }
+
+  .exp-delete {
+    background: none;
+    border: none;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 15px;
+    padding: 4px;
+    border-radius: 4px;
+    transition: color 0.2s, background 0.2s;
+    line-height: 1;
+  }
+
+  .exp-delete:hover { color: var(--red); background: rgba(248,113,113,0.1); }
+
+  .empty-state {
+    padding: 40px 20px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 13px;
+  }
+
+  /* ── CATEGORY COLORS ── */
+  .c-mobile { background: #60a5fa; }
+  .c-home    { background: #818cf8; }
+  .c-savings { background: #4ade80; }
+  .c-expense { background: #fb923c; }
+  .c-other   { background: #a78bfa; }
+
+  /* ── ADD EXPENSE FORM ── */
+  .form-panel { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; }
+
+  .form-body { padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+
+  .form-group { display: flex; flex-direction: column; gap: 6px; }
+
+  .form-label { font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: var(--text-dim); }
+
+  .form-input, .form-select {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    padding: 10px 14px;
+    border-radius: 8px;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    width: 100%;
+  }
+
+  .form-input:focus, .form-select:focus {
+    border-color: var(--teal);
+    box-shadow: 0 0 0 3px rgba(45,212,191,0.1);
+  }
+
+  .currency-row { display: grid; grid-template-columns: 1fr 80px; gap: 8px; }
+
+  .currency-badge {
+    background: var(--surface3);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    color: var(--gold);
+    font-weight: 500;
+  }
+
+  .btn-add {
+    background: linear-gradient(135deg, var(--teal-dark), var(--teal));
+    border: none;
+    color: #0a0e1a;
+    font-family: 'Syne', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    letter-spacing: 0.5px;
+    transition: opacity 0.2s, transform 0.1s;
+  }
+
+  .btn-add:hover { opacity: 0.9; transform: translateY(-1px); }
+  .btn-add:active { transform: translateY(0); }
+
+  /* ── FIXED COSTS SECTION ── */
+  .fixed-section { margin-top: 20px; }
+
+  .fixed-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    padding: 16px;
+  }
+
+  .fixed-item {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px;
+  }
+
+  .fixed-label { font-size: 10px; letter-spacing: 1.5px; color: var(--text-dim); text-transform: uppercase; margin-bottom: 8px; }
+  .fixed-value { font-family: 'Syne', sans-serif; font-size: 20px; font-weight: 700; }
+  .fixed-input-row { display: flex; gap: 6px; margin-top: 8px; }
+  .fixed-input {
+    background: var(--surface3);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    padding: 6px 10px;
+    border-radius: 6px;
+    outline: none;
+    flex: 1;
+    transition: border-color 0.2s;
+  }
+  .fixed-input:focus { border-color: var(--teal); }
+  .btn-save-fixed {
+    background: var(--surface3);
+    border: 1px solid var(--border);
+    color: var(--teal);
+    font-size: 12px;
+    padding: 6px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .btn-save-fixed:hover { background: rgba(45,212,191,0.1); }
+
+  /* ── PROGRESS BAR ── */
+  .progress-section {
+    padding: 16px 20px;
+    border-top: 1px solid var(--border);
+  }
+
+  .progress-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--text-dim);
+    margin-bottom: 8px;
+  }
+
+  .progress-bar {
+    height: 6px;
+    background: var(--surface3);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    border-radius: 99px;
+    transition: width 0.5s ease;
+    background: linear-gradient(90deg, var(--teal), var(--gold));
+  }
+
+  .progress-fill.danger { background: linear-gradient(90deg, #fb923c, var(--red)); }
+
+  /* ── MONTH TABS ── */
+  .month-history {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    margin-top: 20px;
+  }
+
+  .history-months {
+    padding: 16px 20px;
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .month-pill {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    font-size: 11px;
+    padding: 5px 12px;
+    border-radius: 20px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .month-pill.active, .month-pill:hover {
+    background: rgba(45,212,191,0.15);
+    border-color: var(--teal);
+    color: var(--teal);
+  }
+
+  /* ── CHART ── */
+  .chart-section {
+    padding: 0 20px 20px;
+  }
+
+  .bar-chart { display: flex; align-items: flex-end; gap: 6px; height: 80px; }
+  .bar-wrap { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .bar {
+    width: 100%;
+    border-radius: 4px 4px 0 0;
+    min-height: 4px;
+    transition: height 0.4s ease;
+  }
+  .bar-name { font-size: 9px; color: var(--muted); letter-spacing: 0.5px; text-align: center; }
+
+  /* ── TOAST ── */
+  #toast {
+    position: fixed;
+    bottom: 28px;
+    right: 28px;
+    background: var(--surface2);
+    border: 1px solid var(--teal);
+    color: var(--teal);
+    font-size: 13px;
+    padding: 12px 20px;
+    border-radius: 10px;
+    box-shadow: var(--shadow);
+    transform: translateY(20px);
+    opacity: 0;
+    transition: all 0.3s;
+    z-index: 99;
+    pointer-events: none;
+  }
+
+  #toast.show { transform: translateY(0); opacity: 1; }
+
+  /* ── MISC ── */
+  .section-divider {
+    font-size: 10px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--muted);
+    padding: 0 20px 10px;
+  }
+
+  .text-gold { color: var(--gold-light); }
+  .text-teal { color: var(--teal); }
+  .text-green { color: var(--green); }
+  .text-red { color: var(--red); }
+  .text-blue { color: var(--blue); }
+
+  footer {
+    text-align: center;
+    padding: 32px 0;
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 40px;
+    border-top: 1px solid var(--border);
+  }
+
+  .salary-sar { font-size: 12px; color: var(--text-dim); margin-top: 2px; }
+
+  @media (max-width: 600px) {
+    .stats-grid { grid-template-columns: 1fr 1fr; }
+    .fixed-grid { grid-template-columns: 1fr; }
+    .stat-value { font-size: 20px; }
+    .header-inner { flex-direction: column; align-items: flex-start; }
+  }
+</style>
+</head>
+<body>
+
+<div id="toast"></div>
+
+<div class="container">
+
+  <!-- HEADER -->
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <div>
+          <div class="brand-title">💰 MyFinance</div>
+          <div class="brand-sub">Monthly Expense Tracker · KSA → India</div>
+        </div>
+      </div>
+      <div class="month-selector">
+        <select id="monthSelect" onchange="switchMonth()"></select>
+        <button onclick="addNewMonth()" style="background:var(--teal-dark);border:none;color:#0a0e1a;font-family:'Syne',sans-serif;font-size:12px;font-weight:700;padding:9px 14px;border-radius:8px;cursor:pointer;">+ New Month</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- EXCHANGE RATE BANNER -->
+  <div class="rate-banner">
+    <div class="rate-dot"></div>
+    <div>
+      <div class="rate-label">Live Exchange Rate</div>
+      <div class="rate-value" id="rateDisplay">Loading…</div>
+    </div>
+    <div class="rate-sep"></div>
+    <div class="salary-inr">
+      Salary: <strong>2,000 SAR</strong> = <span id="salaryInr">—</span>
+    </div>
+    <div class="rate-updated" id="rateUpdated"></div>
+  </div>
+
+  <!-- STAT CARDS -->
+  <div class="stats-grid">
+    <div class="stat-card salary">
+      <span class="stat-icon">💵</span>
+      <div class="stat-label">Monthly Salary</div>
+      <div class="stat-value text-gold" id="cardSalary">2,000 SAR</div>
+      <div class="stat-sub salary-sar" id="cardSalaryInr">— INR</div>
+    </div>
+    <div class="stat-card spent">
+      <span class="stat-icon">📤</span>
+      <div class="stat-label">Total Spent</div>
+      <div class="stat-value text-red" id="cardSpent">0 SAR</div>
+      <div class="stat-sub" id="cardSpentPct">0% of salary</div>
+    </div>
+    <div class="stat-card saved">
+      <span class="stat-icon">🏦</span>
+      <div class="stat-label">Balance / Savings</div>
+      <div class="stat-value text-green" id="cardSaved">2,000 SAR</div>
+      <div class="stat-sub" id="cardSavedInr">— INR</div>
+    </div>
+    <div class="stat-card transfer">
+      <span class="stat-icon">🇮🇳</span>
+      <div class="stat-label">Sent to India</div>
+      <div class="stat-value text-blue" id="cardIndia">0 SAR</div>
+      <div class="stat-sub" id="cardIndiaInr">— INR</div>
+    </div>
+  </div>
+
+  <!-- MAIN GRID -->
+  <div class="main-grid">
+
+    <!-- LEFT: EXPENSE LIST + FIXED COSTS + CHART -->
+    <div>
+
+      <!-- FIXED MONTHLY COSTS -->
+      <div class="panel fixed-section" style="margin-bottom:20px;">
+        <div class="panel-header">
+          <div class="panel-title">📌 Fixed Monthly Costs</div>
+          <span class="panel-badge">Set once per month</span>
+        </div>
+        <div class="fixed-grid">
+          <div class="fixed-item">
+            <div class="fixed-label">📱 Mobile Bill</div>
+            <div class="fixed-value text-blue" id="fixedMobileVal">0 <small style="font-size:12px;color:var(--text-dim)">SAR</small></div>
+            <div class="fixed-input-row">
+              <input class="fixed-input" id="inMobile" type="number" placeholder="SAR amount" min="0">
+              <button class="btn-save-fixed" onclick="saveFixed('mobile')">Set</button>
+            </div>
+          </div>
+          <div class="fixed-item">
+            <div class="fixed-label">🏠 Home Transfer</div>
+            <div class="fixed-value text-blue" id="fixedHomeVal">0 <small style="font-size:12px;color:var(--text-dim)">SAR</small></div>
+            <div class="fixed-input-row">
+              <input class="fixed-input" id="inHome" type="number" placeholder="SAR amount" min="0">
+              <button class="btn-save-fixed" onclick="saveFixed('home')">Set</button>
+            </div>
+          </div>
+          <div class="fixed-item">
+            <div class="fixed-label">💚 Savings India</div>
+            <div class="fixed-value text-green" id="fixedSavingsVal">0 <small style="font-size:12px;color:var(--text-dim)">SAR</small></div>
+            <div class="fixed-input-row">
+              <input class="fixed-input" id="inSavings" type="number" placeholder="SAR amount" min="0">
+              <button class="btn-save-fixed" onclick="saveFixed('savings')">Set</button>
+            </div>
+          </div>
+          <div class="fixed-item">
+            <div class="fixed-label">🛒 Misc Expenses</div>
+            <div class="fixed-value text-gold" id="fixedMiscVal">0 <small style="font-size:12px;color:var(--text-dim)">SAR</small></div>
+            <div class="fixed-input-row">
+              <input class="fixed-input" id="inMisc" type="number" placeholder="SAR amount" min="0">
+              <button class="btn-save-fixed" onclick="saveFixed('misc')">Set</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- PROGRESS BAR -->
+        <div class="progress-section">
+          <div class="progress-label">
+            <span>Budget Used</span>
+            <span id="progressPct">0%</span>
+          </div>
+          <div class="progress-bar">
+            <div class="progress-fill" id="progressFill" style="width:0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- EXPENSE LIST -->
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title">🧾 Expense Entries</div>
+          <span class="panel-badge" id="expCount">0 items</span>
+        </div>
+        <div class="expense-list" id="expenseList">
+          <div class="empty-state">No expenses yet.<br>Add your first one →</div>
+        </div>
+      </div>
+
+      <!-- CHART -->
+      <div class="panel" style="margin-top:20px;">
+        <div class="panel-header">
+          <div class="panel-title">📊 Breakdown</div>
+        </div>
+        <div class="chart-section">
+          <div class="bar-chart" id="barChart"></div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- RIGHT: ADD FORM -->
+    <div>
+      <div class="form-panel panel">
+        <div class="panel-header">
+          <div class="panel-title">➕ Add Expense</div>
+        </div>
+        <div class="form-body">
+          <div class="form-group">
+            <label class="form-label">Description</label>
+            <input class="form-input" id="expDesc" type="text" placeholder="e.g. Grocery, Fuel, SIM…">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Category</label>
+            <select class="form-select" id="expCat">
+              <option value="mobile">📱 Mobile Bills</option>
+              <option value="home">🏠 Home Transfer</option>
+              <option value="savings">💚 Savings India</option>
+              <option value="expense" selected>🛒 My Expenses</option>
+              <option value="other">📦 Other</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Amount</label>
+            <div class="currency-row">
+              <input class="form-input" id="expAmount" type="number" placeholder="0.00" min="0" step="0.01">
+              <div class="currency-badge">SAR</div>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Date</label>
+            <input class="form-input" id="expDate" type="date">
+          </div>
+          <button class="btn-add" onclick="addExpense()">ADD EXPENSE</button>
+        </div>
+      </div>
+
+      <!-- SUMMARY BREAKDOWN -->
+      <div class="panel" style="margin-top:16px;">
+        <div class="panel-header">
+          <div class="panel-title">📋 Monthly Summary</div>
+        </div>
+        <div style="padding:16px;">
+          <div id="summaryRows"></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <footer>Built for personal use · Data stored locally in browser · No server needed</footer>
+
+</div>
+
+<script>
+// ── STATE ──────────────────────────────────────────────────
+const SALARY_SAR = 2000;
+let exchangeRate = null; // SAR → INR
+let currentMonth = '';
+
+const CAT_MAP = {
+  mobile:  { label: 'Mobile Bills',    color: '#60a5fa', cls: 'c-mobile' },
+  home:    { label: 'Home Transfer',   color: '#818cf8', cls: 'c-home'   },
+  savings: { label: 'Savings India',   color: '#4ade80', cls: 'c-savings' },
+  expense: { label: 'My Expenses',     color: '#fb923c', cls: 'c-expense' },
+  other:   { label: 'Other',           color: '#a78bfa', cls: 'c-other'  }
+};
+
+// ── STORAGE ───────────────────────────────────────────────
+function getData() {
+  return JSON.parse(localStorage.getItem('financeData') || '{}');
+}
+function saveData(d) {
+  localStorage.setItem('financeData', JSON.stringify(d));
+}
+function getMonthData(m) {
+  const d = getData();
+  if (!d[m]) d[m] = { fixed: {}, expenses: [] };
+  return d[m];
+}
+
+// ── MONTHS ────────────────────────────────────────────────
+function getAllMonths() {
+  return Object.keys(getData()).sort().reverse();
+}
+function thisMonthKey() {
+  const n = new Date();
+  return `${n.getFullYear()}-${String(n.getMonth()+1).padStart(2,'0')}`;
+}
+function monthLabel(k) {
+  const [y, m] = k.split('-');
+  return new Date(+y, +m-1).toLocaleString('default', { month: 'long', year: 'numeric' });
+}
+
+function addNewMonth() {
+  const key = prompt('Enter month (YYYY-MM):', thisMonthKey());
+  if (!key || !/^\d{4}-\d{2}$/.test(key)) return;
+  const d = getData();
+  if (!d[key]) { d[key] = { fixed: {}, expenses: [] }; saveData(d); }
+  rebuildMonthSelect(key);
+}
+
+function rebuildMonthSelect(selectKey) {
+  const sel = document.getElementById('monthSelect');
+  const months = getAllMonths();
+  if (!months.length) {
+    const k = thisMonthKey();
+    const d = getData(); d[k] = { fixed: {}, expenses: [] }; saveData(d);
+    months.push(k);
+  }
+  sel.innerHTML = months.map(m =>
+    `<option value="${m}" ${m === (selectKey||currentMonth) ? 'selected' : ''}>${monthLabel(m)}</option>`
+  ).join('');
+  currentMonth = sel.value;
+  render();
+}
+
+function switchMonth() {
+  currentMonth = document.getElementById('monthSelect').value;
+  render();
+}
+
+// ── EXCHANGE RATE ─────────────────────────────────────────
+async function fetchRate() {
+  try {
+    const r = await fetch('https://api.frankfurter.app/latest?from=SAR&to=INR');
+    const data = await r.json();
+    exchangeRate = data.rates.INR;
+    document.getElementById('rateDisplay').textContent = `1 SAR = ₹${exchangeRate.toFixed(2)} INR`;
+    document.getElementById('salaryInr').textContent = `₹${(SALARY_SAR * exchangeRate).toLocaleString('en-IN', {maximumFractionDigits:0})}`;
+    document.getElementById('rateUpdated').textContent = `Updated: ${new Date().toLocaleTimeString()}`;
+    render();
+  } catch (e) {
+    // Fallback rate
+    exchangeRate = 22.5;
+    document.getElementById('rateDisplay').textContent = `1 SAR ≈ ₹${exchangeRate} (offline)`;
+    document.getElementById('salaryInr').textContent = `₹${(SALARY_SAR * exchangeRate).toLocaleString('en-IN')}`;
+    render();
+  }
+}
+
+function sarToInr(sar) {
+  if (!exchangeRate) return '—';
+  return '₹' + (sar * exchangeRate).toLocaleString('en-IN', { maximumFractionDigits: 0 });
+}
+
+// ── FIXED COSTS ───────────────────────────────────────────
+function saveFixed(type) {
+  const inputMap = { mobile: 'inMobile', home: 'inHome', savings: 'inSavings', misc: 'inMisc' };
+  const val = parseFloat(document.getElementById(inputMap[type]).value) || 0;
+  const d = getData();
+  if (!d[currentMonth]) d[currentMonth] = { fixed: {}, expenses: [] };
+  d[currentMonth].fixed[type] = val;
+  saveData(d);
+  document.getElementById(inputMap[type]).value = '';
+  toast(`✔ ${type} set to ${val} SAR`);
+  render();
+}
+
+// ── ADD EXPENSE ───────────────────────────────────────────
+function addExpense() {
+  const desc = document.getElementById('expDesc').value.trim();
+  const cat  = document.getElementById('expCat').value;
+  const amt  = parseFloat(document.getElementById('expAmount').value);
+  const date = document.getElementById('expDate').value || new Date().toISOString().split('T')[0];
+
+  if (!desc) { toast('⚠ Enter a description', true); return; }
+  if (!amt || amt <= 0) { toast('⚠ Enter a valid amount', true); return; }
+
+  const d = getData();
+  if (!d[currentMonth]) d[currentMonth] = { fixed: {}, expenses: [] };
+  d[currentMonth].expenses.push({ id: Date.now(), desc, cat, amt, date });
+  saveData(d);
+
+  document.getElementById('expDesc').value = '';
+  document.getElementById('expAmount').value = '';
+  toast('✔ Expense added!');
+  render();
+}
+
+function deleteExpense(id) {
+  const d = getData();
+  d[currentMonth].expenses = d[currentMonth].expenses.filter(e => e.id !== id);
+  saveData(d);
+  render();
+}
+
+// ── RENDER ────────────────────────────────────────────────
+function render() {
+  const md = getMonthData(currentMonth);
+  const fixed = md.fixed || {};
+  const expenses = md.expenses || [];
+
+  // Fixed totals
+  const fMobile  = fixed.mobile  || 0;
+  const fHome    = fixed.home    || 0;
+  const fSavings = fixed.savings || 0;
+  const fMisc    = fixed.misc    || 0;
+
+  // Expense totals by category
+  const expTotals = {};
+  expenses.forEach(e => { expTotals[e.cat] = (expTotals[e.cat] || 0) + e.amt; });
+
+  const totalSpent = fMobile + fHome + fSavings + fMisc + expenses.reduce((s,e) => s+e.amt, 0);
+  const totalIndia = fHome + fSavings + (expTotals.home||0) + (expTotals.savings||0);
+  const balance    = SALARY_SAR - totalSpent;
+  const pct        = Math.min((totalSpent / SALARY_SAR) * 100, 100);
+
+  // Fixed inputs display
+  document.getElementById('fixedMobileVal').innerHTML = `${fMobile} <small style="font-size:12px;color:var(--text-dim)">SAR</small>`;
+  document.getElementById('fixedHomeVal').innerHTML   = `${fHome} <small style="font-size:12px;color:var(--text-dim)">SAR</small>`;
+  document.getElementById('fixedSavingsVal').innerHTML= `${fSavings} <small style="font-size:12px;color:var(--text-dim)">SAR</small>`;
+  document.getElementById('fixedMiscVal').innerHTML   = `${fMisc} <small style="font-size:12px;color:var(--text-dim)">SAR</small>`;
+
+  // Stat cards
+  document.getElementById('cardSalary').textContent    = `${SALARY_SAR.toLocaleString()} SAR`;
+  document.getElementById('cardSalaryInr').textContent = exchangeRate ? sarToInr(SALARY_SAR) + ' INR' : '— INR';
+  document.getElementById('cardSpent').textContent     = `${totalSpent.toFixed(1)} SAR`;
+  document.getElementById('cardSpentPct').textContent  = `${pct.toFixed(1)}% of salary`;
+  document.getElementById('cardSaved').textContent     = `${balance.toFixed(1)} SAR`;
+  document.getElementById('cardSavedInr').textContent  = exchangeRate ? sarToInr(balance) + ' INR' : '— INR';
+  document.getElementById('cardIndia').textContent     = `${totalIndia.toFixed(1)} SAR`;
+  document.getElementById('cardIndiaInr').textContent  = exchangeRate ? sarToInr(totalIndia) + ' INR' : '— INR';
+
+  // Colors for saved card
+  document.getElementById('cardSaved').className = 'stat-value ' + (balance < 0 ? 'text-red' : 'text-green');
+
+  // Progress
+  document.getElementById('progressPct').textContent = `${pct.toFixed(1)}%`;
+  const fill = document.getElementById('progressFill');
+  fill.style.width = pct + '%';
+  fill.className = 'progress-fill' + (pct > 85 ? ' danger' : '');
+
+  // Expense list
+  const list = document.getElementById('expenseList');
+  if (!expenses.length) {
+    list.innerHTML = '<div class="empty-state">No expense entries this month.<br>Add one using the form →</div>';
+  } else {
+    const sorted = [...expenses].sort((a,b) => b.date.localeCompare(a.date));
+    list.innerHTML = sorted.map(e => {
+      const c = CAT_MAP[e.cat] || CAT_MAP.other;
+      return `
+        <div class="expense-item">
+          <span class="cat-dot ${c.cls}"></span>
+          <div style="flex:1;min-width:0">
+            <div class="exp-name">${escHtml(e.desc)}</div>
+            <div class="exp-cat">${c.label} · ${e.date}</div>
+          </div>
+          <div class="exp-amount text-red">−${e.amt.toFixed(1)}</div>
+          <button class="exp-delete" onclick="deleteExpense(${e.id})" title="Delete">✕</button>
+        </div>`;
+    }).join('');
+  }
+  document.getElementById('expCount').textContent = expenses.length + ' item' + (expenses.length !== 1 ? 's' : '');
+
+  // Summary rows
+  const sumData = [
+    { label: '📱 Mobile Bill',   val: fMobile,                    color: 'text-blue'  },
+    { label: '🏠 Home Transfer', val: fHome + (expTotals.home||0),color: 'text-blue'  },
+    { label: '💚 Savings India', val: fSavings+(expTotals.savings||0), color: 'text-green' },
+    { label: '🛒 My Expenses',   val: fMisc+(expTotals.expense||0), color: 'text-gold'  },
+    { label: '📦 Other',         val: expTotals.other||0,          color: 'text-teal'  },
+    { label: '✅ Balance',        val: balance,                     color: balance < 0 ? 'text-red' : 'text-green', bold: true },
+  ];
+
+  document.getElementById('summaryRows').innerHTML = sumData.map(r => `
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--border);font-size:12px;">
+      <span style="color:var(--text-dim)">${r.label}</span>
+      <div style="text-align:right">
+        <div class="${r.color}" style="${r.bold?'font-weight:700;font-family:Syne,sans-serif':''}">
+          ${r.val >= 0 ? '' : ''}${r.val.toFixed(1)} SAR
+        </div>
+        ${exchangeRate ? `<div style="font-size:10px;color:var(--muted)">${sarToInr(r.val)}</div>` : ''}
+      </div>
+    </div>
+  `).join('');
+
+  // Bar chart
+  const chartData = [
+    { name: 'MOBILE', val: fMobile,  color: '#60a5fa' },
+    { name: 'HOME',   val: fHome+(expTotals.home||0),   color: '#818cf8' },
+    { name: 'SAVING', val: fSavings+(expTotals.savings||0), color: '#4ade80' },
+    { name: 'SPEND',  val: fMisc+(expTotals.expense||0), color: '#fb923c' },
+    { name: 'OTHER',  val: expTotals.other||0,           color: '#a78bfa' },
+    { name: 'LEFT',   val: Math.max(balance,0),          color: '#2dd4bf' },
+  ];
+  const maxVal = Math.max(...chartData.map(b=>b.val), 1);
+  document.getElementById('barChart').innerHTML = chartData.map(b => `
+    <div class="bar-wrap">
+      <div class="bar" style="height:${Math.max((b.val/maxVal)*70,0)}px;background:${b.color};opacity:0.85;" title="${b.name}: ${b.val.toFixed(1)} SAR"></div>
+      <div class="bar-name">${b.name}</div>
+    </div>
+  `).join('');
+}
+
+// ── UTILS ─────────────────────────────────────────────────
+function escHtml(t) {
+  return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function toast(msg, err) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.style.borderColor = err ? 'var(--red)' : 'var(--teal)';
+  el.style.color = err ? 'var(--red)' : 'var(--teal)';
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2500);
+}
+
+// ── INIT ──────────────────────────────────────────────────
+document.getElementById('expDate').valueAsDate = new Date();
+
+// Ensure current month exists
+const d = getData();
+const mk = thisMonthKey();
+if (!d[mk]) { d[mk] = { fixed: {}, expenses: [] }; saveData(d); }
+
+rebuildMonthSelect(mk);
+fetchRate();
+
+// Auto-refresh rate every 5 min
+setInterval(fetchRate, 5 * 60 * 1000);
+</script>
+</body>
+</html>
